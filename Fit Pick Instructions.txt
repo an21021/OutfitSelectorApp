@@ -1,0 +1,145 @@
+Fit Pick - HOW TO OPERATE THE FILES
+========================================
+
+Python runs the survey and shows the outfits. MATLAB does all the clothing
+selection. The two talk only through files you move by hand:
+
+   Python survey  -->  matlab_request.zip  -->  MATLAB Online
+   Python studio  <--  matlab_results.json <--  select_clothes.m
+
+
+THE FILES
+---------
+  outfit_app.py          The Python app: survey, body scanner, outfit studio.
+  select_clothes.m       The MATLAB function that scores and selects clothes.
+  clothing_database.zip  Product catalog, photos and pose model. REQUIRED by
+                         outfit_app.py. Keep it zipped, in the same folder.
+
+  matlab_request.zip     NOT a source file. The app generates it each time you
+                         export. It contains request.json (your 51 preference
+                         numbers), clothing_catalog.csv (41,904 products) and
+                         a copy of select_clothes.m.
+  matlab_results.json    NOT a source file. MATLAB generates it; you import it
+                         back into the app.
+
+A request ZIP only matches the survey answers and options it was exported
+with. If you change anything, export a new one.
+
+
+WHAT YOU NEED
+-------------
+  - Python 3.10 or newer (3.12 if you want the body scanner).
+  - A MATLAB Online account (https://matlab.mathworks.com/).
+    No MATLAB toolboxes or Simulink are needed.
+  - Optional, for the body scanner and PNG board downloads:
+        python -m pip install mediapipe==0.10.21 numpy==1.26.4 pillow==11.3.0
+
+
+STEP 1 - START THE APP
+---------------------
+1. Put outfit_app.py, select_clothes.m and clothing_database.zip in one folder.
+2. Open a terminal in that folder and run:
+        python outfit_app.py
+3. Your browser opens http://127.0.0.1:8765 (open it yourself if it doesn't).
+   Leave the terminal running. Press Ctrl+C in it to stop the app.
+
+
+STEP 2 - TAKE THE SURVEY
+------------------------
+1. Click "Survey & body scan" (or go to http://127.0.0.1:8765/survey).
+2. Work through the four sections: The occasion, The look, Body scan
+   (optional; "Skip for now" is fine) and Fit & comfort.
+3. Choose up to three priorities under "What matters most?". Each counts 2.5x.
+4. Click "Create my profile".
+
+   Important: ticking "Open to any" on a card turns that category OFF, and
+   MATLAB will ignore it, even if it is one of your priorities. Leave it
+   unticked for anything you want to count.
+
+   Optional: "Download profile" saves style_profile.json, a backup of your
+   answers. "Import profile" reloads it later. It contains no clothes or
+   scores and does not replace the MATLAB step.
+
+5. Click "Send preferences to MATLAB" to go to the outfit studio.
+
+
+STEP 3 - EXPORT THE MATLAB REQUEST
+----------------------------------
+1. In the studio, set the options:
+     Catalog styles   All adults / Men / Women / Unisex
+     Outfit format    Top, bottoms & shoes  -or-  One-piece & shoes
+     Include a layer, Include an accessory (optional)
+2. Click "Download MATLAB request". You get matlab_request.zip.
+   If you change an option afterwards, download a new request.
+
+
+STEP 4 - RUN IT IN MATLAB ONLINE
+--------------------------------
+1. Open https://matlab.mathworks.com/ and sign in.
+2. In the Files panel, click Upload and choose matlab_request.zip.
+3. In the Command Window, unzip it into its own folder and enter that folder:
+        unzip("matlab_request.zip", "style_request")
+        cd style_request
+4. Run the self-test first. It should show passed: 1.
+        select_clothes("selftest")
+5. Run the real calculation:
+        select_clothes("request.json", "clothing_catalog.csv", "matlab_results.json")
+   It may take a minute (the catalog is about 25 MB). When it finishes, it
+   prints something like:
+        MATLAB processed 41904 products, 192 combinations; wrote 36 looks to matlab_results.json
+6. In the Files panel, right-click matlab_results.json and choose Download.
+
+   Notes:
+   - The file is written only at the end. If MATLAB stops with an error, no
+     new results file is created.
+   - Running it again overwrites matlab_results.json.
+   - To look at the results inside MATLAB as well:
+        r = select_clothes("request.json", "clothing_catalog.csv", "matlab_results.json");
+
+
+STEP 5 - IMPORT THE RESULTS
+---------------------------
+1. Back in the studio (http://127.0.0.1:8765), click "Import MATLAB results"
+   and choose matlab_results.json.
+2. The app checks that the results match your current survey and options,
+   then shows up to 36 looks ranked by MATLAB.
+
+
+STEP 6 - BROWSE AND SAVE LOOKS
+------------------------------
+  - Previous / Next look, or swipe the background: browse MATLAB's looks.
+  - Previous / Choose / Next on a piece, or swipe the piece: swap it for
+    another of MATLAB's shortlisted products in that slot. A combination
+    MATLAB didn't compute shows no score.
+  - Lock: keeps a piece fixed. Locks only take effect after you export a new
+    request and run MATLAB again.
+  - "Inspect MATLAB's category scores": per-category scores out of 100.
+  - Save this look, rate it 1-5, "Export ratings CSV", "Download board"
+    (the board needs Pillow installed).
+
+
+TROUBLESHOOTING
+---------------
+"These results do not match the current survey and options"
+    The survey or options changed after you exported. Redo Steps 3-5.
+
+"Use a request exported by the simplified Python app"
+    request.json is from an old or different version. Export a new request.
+
+"No catalog products exist for one of these slots"
+    No products fit that style + slot combination (for example Boys or Girls
+    with some optional pieces). Change the catalog style or turn the optional
+    piece off.
+
+MATLAB errors involving T.id, isfield or o.locked
+    The MATLAB code has not been fully tested in a real MATLAB session.
+    Copy the full red error text so it can be fixed.
+
+"Put clothing_database.zip beside outfit_app.py"
+    The database ZIP is missing or not in the same folder as outfit_app.py.
+
+Body scanner says it is not set up
+    Install the optional packages above using Python 3.12, then restart the
+    app. Everything else works without them.
+
+The app's own instructions are also at http://127.0.0.1:8765/help
